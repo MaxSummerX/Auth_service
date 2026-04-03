@@ -74,7 +74,7 @@ class IUserRepository(ABC):
     @abstractmethod
     async def delete(self, user: User) -> None:
         """
-        Удалить пользователя (мягкое удаление).
+        Удалить пользователя из базы данных.
 
         Аргументы:
             user: Объект User для удаления
