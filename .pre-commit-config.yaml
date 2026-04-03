@@ -25,6 +25,7 @@ repos:
     hooks:
       - id: mypy
         args: [--config-file=pyproject.toml]
+        exclude: ^app/infrastructure/database/migrations/
         additional_dependencies:
           - pydantic>=2.12.5
           - pydantic-settings>=2.13.1

@@ -26,6 +26,9 @@ dev = [
     "ruff==0.15.7",
 ]
 
+[tool.ruff]
+exclude = ["app/infrastructure/database/migrations/"]
+
 [tool.ruff.lint]
 select = [
     "E",    # pycodestyle errors
@@ -64,6 +67,6 @@ exclude = [
     "venv",
     "__pycache__",
     "alembic/",
-    "app/migrations/",
+    "app/infrastructure/database/migrations/",
     ".idea"
 ]
