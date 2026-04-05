@@ -41,7 +41,7 @@ select = [
     "ASYNC",# asyncio
     "RUF",  # ruff-specific
 ]
-ignore = ["E203", "E266", "E501", "B008", "ASYNC110", "RUF002"]
+ignore = ["E203", "E266", "E501", "B008", "ASYNC110", "RUF002", "RUF001"]
 
 [tool.ruff.lint.isort]
 force-single-line = false
