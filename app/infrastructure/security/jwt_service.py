@@ -42,5 +42,7 @@ def create_access_token(user_id: str, email: str) -> str:
 
 def decode_token(token: str) -> TokenPayload:
     """Декодирует и валидирует JWT токен."""
-    claims = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    claims = jwt.decode(
+        token, settings.SECRET_KEY.get_secret_value(), algorithms=[settings.ALGORITHM]
+    )
     return TokenPayload(sub=claims["sub"], id=claims["id"], email=claims["email"])
