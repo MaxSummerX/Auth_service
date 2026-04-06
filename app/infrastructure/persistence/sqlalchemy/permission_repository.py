@@ -15,6 +15,13 @@ class PermissionSQLAlchemyRepository(IPermissionRepository):
     def __init__(self, db: AsyncSession):
         self._db = db
 
+    async def get_by_id(self, permission_id: UUID) -> RolePermission | None:
+        """Получить право по ID."""
+        result: RolePermission | None = await self._db.scalar(
+            select(RolePermission).where(RolePermission.id == permission_id)
+        )
+        return result
+
     async def get_by_role(self, role_id: UUID) -> Sequence[RolePermission]:
         """Получить все права для роли."""
         result = await self._db.scalars(

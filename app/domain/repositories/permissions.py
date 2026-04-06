@@ -9,6 +9,17 @@ class IPermissionRepository(ABC):
     """Интерфейс репозитория для работы с правами доступа."""
 
     @abstractmethod
+    async def get_by_id(self, permission_id: UUID) -> RolePermission | None:
+        """
+        Получить право по ID.
+        Args:
+            permission_id: ID права доступа
+        Returns:
+            Объект RolePermission или None
+        """
+        pass
+
+    @abstractmethod
     async def get_by_role(self, role_id: UUID) -> Sequence[RolePermission]:
         """
         Получить все права для роли.
