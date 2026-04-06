@@ -3,9 +3,11 @@ from uuid import UUID
 from loguru import logger
 
 from app.application.exceptions.auth import InvalidCredentialsException
+from app.application.exceptions.role import RoleNotFoundException
 from app.application.exceptions.user import EmailAlreadyExistsException
 from app.application.schemas.auth import TokenResponse
 from app.application.schemas.user import UserResponseBase
+from app.domain.repositories.roles import IRoleRepository
 from app.domain.repositories.users import IUserRepository
 from app.infrastructure.security import (
     create_access_token,
@@ -18,8 +20,13 @@ from app.infrastructure.settings.config import settings
 class AuthService:
     """Сервис для аутентификации и регистрации пользователей"""
 
-    def __init__(self, user_repo: IUserRepository):
+    def __init__(
+        self,
+        user_repo: IUserRepository,
+        role_repo: IRoleRepository,
+    ):
         self.user_repo = user_repo
+        self.role_repo = role_repo
 
     async def authenticate(
         self, email: str, password: str
@@ -61,12 +68,21 @@ class AuthService:
 
         hashed_password = hash_password(password)
 
+        role = await self.role_repo.get_by_name(settings.BASE_USER_ROLE)
+
+        if not role:
+            logger.critical(
+                "Роль по умолчанию '{}' не найдена!", settings.BASE_USER_ROLE
+            )
+            raise RoleNotFoundException(f"Role '{settings.BASE_USER_ROLE}' not found")
+
         new_user = await self.user_repo.create(
             first_name=first_name,
             last_name=last_name,
             patronymic=patronymic,
             email=email,
             password_hash=hashed_password,
+            role_id=role.id,
         )
 
         return UserResponseBase.model_validate(new_user)

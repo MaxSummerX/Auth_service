@@ -7,15 +7,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.application.services.auth_service import AuthService
 from app.application.services.user_service import UserService
 from app.domain.models.user import User
+from app.domain.repositories.roles import IRoleRepository
 from app.domain.repositories.users import IUserRepository
 from app.infrastructure.database.dependencies import get_async_db
+from app.infrastructure.persistence.sqlalchemy.role_repository import (
+    RoleSQLAlchemyRepository,
+)
 from app.infrastructure.persistence.sqlalchemy.user_repository import (
     UserSQLAlchemyRepository,
 )
 from app.infrastructure.security.jwt_service import TokenPayload, decode_token
 
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/users/token")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login")
 
 
 async def get_user_repository(
@@ -32,11 +36,19 @@ async def get_user_service(
     return UserService(user_repo)
 
 
+async def get_role_repository(
+    db: AsyncSession = Depends(get_async_db),
+) -> IRoleRepository:
+    """Создаёт и возвращает репозиторий ролей."""
+    return RoleSQLAlchemyRepository(db)
+
+
 async def get_auth_service(
     user_repo: IUserRepository = Depends(get_user_repository),
+    role_repo: IRoleRepository = Depends(get_role_repository),
 ) -> AuthService:
     """Создаёт и возвращает сервис для аутентификации и регистрации."""
-    return AuthService(user_repo)
+    return AuthService(user_repo, role_repo)
 
 
 async def get_current_user(

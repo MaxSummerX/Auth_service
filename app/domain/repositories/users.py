@@ -42,6 +42,7 @@ class IUserRepository(ABC):
         patronymic: str,
         email: str,
         password_hash: str,
+        role_id: UUID,
     ) -> User:
         """
         Создать нового пользователя.
@@ -52,6 +53,7 @@ class IUserRepository(ABC):
             patronymic: Отчество
             email: Email адрес
             password_hash: Хеш пароля
+            role_id: ID роли
 
         Returns:
             Созданный объект User

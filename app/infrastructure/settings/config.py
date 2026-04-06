@@ -37,6 +37,10 @@ class Settings(BaseSettings):
         description="CORS origins для development",
     )
 
+    BASE_USER_ROLE: str = Field(
+        default="user", description="Базовая роль для новых пользователей"
+    )
+
     @property
     def is_development(self) -> bool:
         """Проверка режима разработки."""

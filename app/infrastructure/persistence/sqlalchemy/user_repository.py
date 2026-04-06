@@ -35,6 +35,7 @@ class UserSQLAlchemyRepository(IUserRepository):
         patronymic: str,
         email: str,
         password_hash: str,
+        role_id: UUID,
     ) -> User:
         """Создать нового пользователя."""
         new_user = User(
@@ -43,6 +44,7 @@ class UserSQLAlchemyRepository(IUserRepository):
             patronymic=patronymic,
             email=email,
             password_hash=password_hash,
+            role_id=role_id,
         )
         self._db.add(new_user)
         await self._db.commit()
