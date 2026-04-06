@@ -1,10 +1,15 @@
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, Index, String, func, types
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, func, types
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.domain.models.base_model import Base
+
+
+if TYPE_CHECKING:
+    from app.domain.models.role import Role
 
 
 class User(Base):
@@ -27,6 +32,11 @@ class User(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+    role_id: Mapped[uuid.UUID] = mapped_column(
+        types.UUID, ForeignKey("roles.id"), nullable=True
+    )
+    # Relationship
+    role: Mapped["Role"] = relationship("Role", back_populates="users")
 
     __table_args__ = (
         Index("ix_users_email", "email"),
