@@ -40,11 +40,11 @@ class IRoleRepository(ABC):
         pass
 
     @abstractmethod
-    async def create(self, name: str) -> Role:
+    async def create(self, role_name: str) -> Role:
         """
         Создать новую роль.
         Args:
-            name: Название роли
+            role_name: Название роли
         Returns:
             Созданный объект Role
         """

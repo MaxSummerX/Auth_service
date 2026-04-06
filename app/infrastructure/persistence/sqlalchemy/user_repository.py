@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.domain.models.user import User
 from app.domain.repositories.users import IUserRepository
@@ -24,7 +25,9 @@ class UserSQLAlchemyRepository(IUserRepository):
     async def get_by_email(self, email: str) -> User | None:
         """Получить пользователя по email."""
         user: User | None = await self._db.scalar(
-            select(User).where(User.email == email, User.is_active.is_(True))
+            select(User)
+            .options(selectinload(User.role))
+            .where(User.email == email, User.is_active.is_(True))
         )
         return user
 

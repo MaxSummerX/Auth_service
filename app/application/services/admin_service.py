@@ -34,7 +34,7 @@ class AdminService:
         if existing:
             logger.warning("Роль '{}' уже существует", data.role_name)
             raise RoleAlreadyExistsException(f"Role '{data.role_name}' already exists")
-        role = await self.role_repo.create(name=data.role_name)
+        role = await self.role_repo.create(role_name=data.role_name)
         return RoleResponse.model_validate(role)
 
     async def delete_role(self, role_id: UUID) -> None:
