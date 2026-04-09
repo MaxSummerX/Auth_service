@@ -41,6 +41,22 @@ class Settings(BaseSettings):
         default="user", description="Базовая роль для новых пользователей"
     )
 
+    REDIS_HOST: str = Field(default="localhost", description="Redis хост")
+    REDIS_PORT: int = Field(default=6379, description="Redis порт")
+    REDIS_WHITELIST: int = Field(default=1, description="")
+    REDIS_BLACKLIST: int = Field(default=2, description="")
+    REDIS_PASSWORD: str | None = Field(default=None, description="Redis пароль")
+
+    REDIS_MAX_CONNECTIONS: int = Field(
+        default=20, description="Максимум соединений в pool"
+    )
+    REDIS_SOCKET_TIMEOUT: float = Field(
+        default=5.0, description="Таймаут ответа Redis (секунды)"
+    )
+    REDIS_HEALTH_CHECK_INTERVAL: int = Field(
+        default=30, description="Интервал health check (секунды)"
+    )
+
     @property
     def is_development(self) -> bool:
         """Проверка режима разработки."""
@@ -51,6 +67,20 @@ class Settings(BaseSettings):
         """Текущие CORS origins в зависимости от режима."""
         raw_urls = self.CORS_DEVELOPMENT if self.DEBUG else self.CORS_PRODUCTION
         return [url.strip() for url in raw_urls.split(",")]
+
+    @property
+    def redis_whitelist(self) -> str:
+        """URL для подключения к Redis whitelist."""
+        if self.REDIS_PASSWORD:
+            return f"redis://:{self.REDIS_PASSWORD}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_WHITELIST}"
+        return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_WHITELIST}"
+
+    @property
+    def redis_blacklist(self) -> str:
+        """URL для подключения к Redis blacklist."""
+        if self.REDIS_PASSWORD:
+            return f"redis://:{self.REDIS_PASSWORD}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_BLACKLIST}"
+        return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_BLACKLIST}"
 
 
 settings = Settings()
