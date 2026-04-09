@@ -1,0 +1,26 @@
+from abc import ABC, abstractmethod
+from datetime import datetime
+
+
+class ITokenStoreService(ABC):
+    """Интерфейс сервиса для управления whitelist и blacklist JWT токенов."""
+
+    @abstractmethod
+    async def is_whitelisted(self, jti: str, user_id: str) -> bool:
+        """Проверяет, находится ли токен в whitelist."""
+
+    @abstractmethod
+    async def remove_from_whitelist(self, user_id: str) -> None:
+        """Удаляет токен пользователя из whitelist."""
+
+    @abstractmethod
+    async def rotate_whitelist(self, user_id: str, new_jti: str, exp: datetime) -> None:
+        """Создаёт или замещает refresh токен пользователя (атомарно)."""
+
+    @abstractmethod
+    async def add_to_blacklist(self, jti: str, exp: datetime) -> None:
+        """Добавляет токен в blacklist."""
+
+    @abstractmethod
+    async def is_blacklisted(self, jti: str) -> bool:
+        """Проверяет, находится ли токен в blacklist."""
