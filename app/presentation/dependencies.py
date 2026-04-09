@@ -1,7 +1,10 @@
+from typing import cast
+
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from loguru import logger
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.application.services.admin_service import AdminService
@@ -11,6 +14,7 @@ from app.domain.models.user import User
 from app.domain.repositories.permissions import IPermissionRepository
 from app.domain.repositories.roles import IRoleRepository
 from app.domain.repositories.users import IUserRepository
+from app.domain.service.tokens import ITokenStoreService
 from app.infrastructure.database.dependencies import get_async_db
 from app.infrastructure.persistence.sqlalchemy.permission_repository import (
     PermissionSQLAlchemyRepository,
@@ -21,6 +25,7 @@ from app.infrastructure.persistence.sqlalchemy.role_repository import (
 from app.infrastructure.persistence.sqlalchemy.user_repository import (
     UserSQLAlchemyRepository,
 )
+from app.infrastructure.redis.token_store import TokenStoreService
 from app.infrastructure.security.jwt_service import TokenPayload, decode_token
 
 
@@ -48,12 +53,34 @@ async def get_role_repository(
     return RoleSQLAlchemyRepository(db)
 
 
+async def get_redis_whitelist(request: Request) -> Redis:
+    """Возвращает Redis клиент для whitelist из состояния приложения."""
+    return cast(Redis, request.app.state.redis_whitelist)
+
+
+async def get_redis_blacklist(request: Request) -> Redis:
+    """Возвращает Redis клиент для blacklist из состояния приложения."""
+    return cast(Redis, request.app.state.redis_blacklist)
+
+
+async def get_token_store_service(
+    redis_whitelist: Redis = Depends(get_redis_whitelist),
+    redis_blacklist: Redis = Depends(get_redis_blacklist),
+) -> ITokenStoreService:
+    """Создаёт и возвращает сервис для управления токенами."""
+    return TokenStoreService(
+        redis_whitelist=redis_whitelist,
+        redis_blacklist=redis_blacklist,
+    )
+
+
 async def get_auth_service(
     user_repo: IUserRepository = Depends(get_user_repository),
     role_repo: IRoleRepository = Depends(get_role_repository),
+    token_service: ITokenStoreService = Depends(get_token_store_service),
 ) -> AuthService:
     """Создаёт и возвращает сервис для аутентификации и регистрации."""
-    return AuthService(user_repo, role_repo)
+    return AuthService(user_repo, role_repo, token_service)
 
 
 async def get_permission_repository(
@@ -75,6 +102,7 @@ async def get_current_user(
     request: Request,
     token: str = Depends(oauth2_scheme),
     user_repo: IUserRepository = Depends(get_user_repository),
+    token_service: ITokenStoreService = Depends(get_token_store_service),
 ) -> User:
     """Декодирует JWT токен и возвращает текущего авторизованного пользователя."""
     client_ip = request.client.host if request.client else "unknown"
@@ -89,6 +117,15 @@ async def get_current_user(
         email = payload.sub
         if email is None:
             logger.warning("JWT без sub | ip={} endpoint={}", client_ip, endpoint)
+            raise credentials_exception from None
+
+        if await token_service.is_blacklisted(payload.jti):
+            logger.warning(
+                "Отозванный токен | ip={} endpoint={} jti={}",
+                client_ip,
+                endpoint,
+                payload.jti,
+            )
             raise credentials_exception from None
 
     except jwt.ExpiredSignatureError:
