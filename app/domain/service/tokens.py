@@ -14,7 +14,7 @@ class ITokenStoreService(ABC):
         """Удаляет токен пользователя из whitelist."""
 
     @abstractmethod
-    async def rotate_whitelist(self, user_id: str, new_jti: str, exp: datetime) -> None:
+    async def rotate_whitelist(self, user_id: str, jti: str, exp: datetime) -> None:
         """Создаёт или замещает refresh токен пользователя (атомарно)."""
 
     @abstractmethod

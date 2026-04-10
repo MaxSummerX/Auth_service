@@ -18,7 +18,9 @@ class UserSQLAlchemyRepository(IUserRepository):
     async def get_by_id(self, user_id: UUID) -> User | None:
         """Получить пользователя по ID."""
         user: User | None = await self._db.scalar(
-            select(User).where(User.id == user_id, User.is_active.is_(True))
+            select(User)
+            .options(selectinload(User.role))
+            .where(User.id == user_id, User.is_active.is_(True))
         )
         return user
 

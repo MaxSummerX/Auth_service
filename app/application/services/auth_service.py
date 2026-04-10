@@ -64,7 +64,7 @@ class AuthService:
         )
 
         await self.token_service.rotate_whitelist(
-            user_id=str(user.id), new_jti=jti_refresh, exp=exp_refresh
+            user_id=str(user.id), jti=jti_refresh, exp=exp_refresh
         )
 
         return user.id, TokenResponse(
@@ -147,7 +147,7 @@ class AuthService:
         )
 
         await self.token_service.rotate_whitelist(
-            user_id=str(user.id), new_jti=jti_refresh, exp=exp_refresh
+            user_id=str(user.id), jti=jti_refresh, exp=exp_refresh
         )
 
         return TokenResponse(
