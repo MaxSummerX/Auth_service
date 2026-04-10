@@ -1,14 +1,7 @@
-from __future__ import annotations
-
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
-
-
-if TYPE_CHECKING:
-    from app.application.schemas.resource import ResourceResponse
-    from app.application.schemas.role import RoleResponse
 
 
 ActionType = Literal["read", "write", "delete"]
@@ -38,9 +31,9 @@ class PermissionDetailResponse(BaseModel):
 
     id: UUID = Field(description="UUID права")
     role_id: UUID = Field(description="UUID роли")
-    role: RoleResponse = Field(description="Роль")
+    role_name: str = Field(description="Роль")
     resource_id: UUID = Field(description="UUID ресурса")
-    resource: ResourceResponse = Field(description="Ресурс")
+    resource_name: str = Field(description="Ресурс")
     action: ActionType = Field(description="Действие")
 
     model_config = ConfigDict(from_attributes=True)

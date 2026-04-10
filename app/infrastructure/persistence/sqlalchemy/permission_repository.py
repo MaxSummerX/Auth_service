@@ -3,6 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.domain.models.permission import RolePermission
 from app.domain.models.resource import Resource
@@ -18,20 +19,35 @@ class PermissionSQLAlchemyRepository(IPermissionRepository):
     async def get_by_id(self, permission_id: UUID) -> RolePermission | None:
         """Получить право по ID."""
         result: RolePermission | None = await self._db.scalar(
-            select(RolePermission).where(RolePermission.id == permission_id)
+            select(RolePermission)
+            .options(
+                selectinload(RolePermission.role),
+                selectinload(RolePermission.resource),
+            )
+            .where(RolePermission.id == permission_id)
         )
         return result
 
     async def get_by_role(self, role_id: UUID) -> Sequence[RolePermission]:
         """Получить все права для роли."""
         result = await self._db.scalars(
-            select(RolePermission).where(RolePermission.role_id == role_id)
+            select(RolePermission)
+            .where(RolePermission.role_id == role_id)
+            .options(
+                selectinload(RolePermission.role),
+                selectinload(RolePermission.resource),
+            )
         )
         return result.all()
 
     async def get_all(self) -> Sequence[RolePermission]:
         """Получить все права."""
-        result = await self._db.scalars(select(RolePermission))
+        result = await self._db.scalars(
+            select(RolePermission).options(
+                selectinload(RolePermission.role),
+                selectinload(RolePermission.resource),
+            )
+        )
         return result.all()
 
     async def create(

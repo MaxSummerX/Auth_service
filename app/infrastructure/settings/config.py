@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     BASE_USER_ROLE: str = Field(
         default="user", description="Базовая роль для новых пользователей"
     )
+    ADMIN_ROLE: str = Field(default="admin", description="Роль администратора")
 
     REDIS_HOST: str = Field(default="localhost", description="Redis хост")
     REDIS_PORT: int = Field(default=6379, description="Redis порт")

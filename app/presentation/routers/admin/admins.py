@@ -8,7 +8,11 @@ from app.application.exceptions.role import (
     RoleAlreadyExistsException,
     RoleNotFoundException,
 )
-from app.application.schemas.permission import PermissionCreate, PermissionResponse
+from app.application.schemas.permission import (
+    PermissionCreate,
+    PermissionDetailResponse,
+    PermissionResponse,
+)
 from app.application.schemas.role import RoleCreate, RoleResponse
 from app.application.services.admin_service import AdminService
 from app.domain.models.user import User
@@ -111,7 +115,7 @@ async def delete_role(
 async def get_all_permissions(
     current_user: User = Depends(require_admin),
     admin_service: AdminService = Depends(get_admin_service),
-) -> list[PermissionResponse]:
+) -> list[PermissionDetailResponse]:
     """
     Получает список всех прав доступа.
 
@@ -131,7 +135,7 @@ async def get_permissions_by_role(
     role_id: UUID,
     current_user: User = Depends(require_admin),
     admin_service: AdminService = Depends(get_admin_service),
-) -> list[PermissionResponse]:
+) -> list[PermissionDetailResponse]:
     """
     Получает права доступа для конкретной роли.
 

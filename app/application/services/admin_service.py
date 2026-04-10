@@ -1,3 +1,4 @@
+from typing import cast
 from uuid import UUID
 
 from loguru import logger
@@ -7,19 +8,27 @@ from app.application.exceptions.role import (
     RoleAlreadyExistsException,
     RoleNotFoundException,
 )
-from app.application.schemas.permission import PermissionCreate, PermissionResponse
+from app.application.schemas.permission import (
+    ActionType,
+    PermissionCreate,
+    PermissionDetailResponse,
+    PermissionResponse,
+)
 from app.application.schemas.role import RoleCreate, RoleResponse
 from app.domain.repositories.permissions import IPermissionRepository
 from app.domain.repositories.roles import IRoleRepository
+from app.domain.repositories.users import IUserRepository
 
 
 class AdminService:
     def __init__(
         self,
+        user_repo: IUserRepository,
         role_repo: IRoleRepository,
         permission_repo: IPermissionRepository,
     ):
         """Сервис для управления ролями и правами доступа."""
+        self.user_repo = user_repo
         self.role_repo = role_repo
         self.permission_repo = permission_repo
 
@@ -45,21 +54,41 @@ class AdminService:
             raise RoleNotFoundException(f"Role '{role_id}'not found")
         await self.role_repo.delete(role)
 
-    async def get_all_permissions(self) -> list[PermissionResponse]:
+    async def get_all_permissions(self) -> list[PermissionDetailResponse]:
         """Получить все права доступа."""
         permissions = await self.permission_repo.get_all()
         return [
-            PermissionResponse.model_validate(permission) for permission in permissions
+            PermissionDetailResponse(
+                id=permission.id,
+                role_id=permission.role_id,
+                resource_id=permission.resource_id,
+                action=cast(ActionType, permission.action),
+                role_name=permission.role.role_name,
+                resource_name=permission.resource.resource_name,
+            )
+            for permission in permissions
         ]
 
-    async def get_permissions_by_role(self, role_id: UUID) -> list[PermissionResponse]:
+    async def get_permissions_by_role(
+        self, role_id: UUID
+    ) -> list[PermissionDetailResponse]:
         """Получить права доступа для роли."""
         role = await self.role_repo.get_by_id(role_id)
         if not role:
             logger.warning("Роль '{}' не найдена ", role_id)
             raise RoleNotFoundException(f"Role '{role_id}'not found")
         permissions = await self.permission_repo.get_by_role(role_id)
-        return [PermissionResponse.model_validate(p) for p in permissions]
+        return [
+            PermissionDetailResponse(
+                id=permission.id,
+                role_id=permission.role_id,
+                resource_id=permission.resource_id,
+                action=cast(ActionType, permission.action),
+                role_name=permission.role.role_name,
+                resource_name=permission.resource.resource_name,
+            )
+            for permission in permissions
+        ]
 
     async def create_permission(self, data: PermissionCreate) -> PermissionResponse:
         """Создать новое право доступа."""

@@ -27,6 +27,7 @@ from app.infrastructure.persistence.sqlalchemy.user_repository import (
 )
 from app.infrastructure.redis.token_store import TokenStoreService
 from app.infrastructure.security.jwt_service import TokenPayload, decode_token
+from app.infrastructure.settings.config import settings
 
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login")
@@ -91,11 +92,12 @@ async def get_permission_repository(
 
 
 async def get_admin_service(
+    user_repo: IUserRepository = Depends(get_user_repository),
     role_repo: IRoleRepository = Depends(get_role_repository),
     permission_repo: IPermissionRepository = Depends(get_permission_repository),
 ) -> AdminService:
     """Создаёт и возвращает сервис для управления ролями и правами."""
-    return AdminService(role_repo, permission_repo)
+    return AdminService(user_repo, role_repo, permission_repo)
 
 
 async def get_current_user(
@@ -152,7 +154,7 @@ async def require_admin(
     current_user: User = Depends(get_current_user),
 ) -> User:
     """Проверяет что текущий пользователь является администратором."""
-    if not current_user.role or current_user.role.role_name != "admin":
+    if not current_user.role or current_user.role.role_name != settings.ADMIN_ROLE:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access forbidden: admins only",
