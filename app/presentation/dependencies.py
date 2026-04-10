@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import cast
 
 import jwt
@@ -160,3 +161,32 @@ async def require_admin(
             detail="Access forbidden: admins only",
         )
     return current_user
+
+
+def require_permission(
+    resource_name: str, action: str
+) -> Callable[[], Awaitable[User]]:
+    """Фабрика зависимостей для проверки прав доступа."""
+
+    async def _check(
+        current_user: User = Depends(get_current_user),
+        permission_repo: IPermissionRepository = Depends(get_permission_repository),
+    ) -> User:
+        if not current_user.role:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access forbidden: no role assigned",
+            )
+        has_access = await permission_repo.has_permission(
+            role_id=current_user.role_id,
+            resource_name=resource_name,
+            action=action,
+        )
+        if not has_access:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Access forbidden: no '{action}' on '{resource_name}'",
+            )
+        return current_user
+
+    return _check
