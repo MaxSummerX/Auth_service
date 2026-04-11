@@ -24,3 +24,15 @@ class ITokenStoreService(ABC):
     @abstractmethod
     async def is_blacklisted(self, jti: str) -> bool:
         """Проверяет, находится ли токен в blacklist."""
+
+    @abstractmethod
+    async def revoke_session(self, user_id: str) -> None:
+        """Отзывает сессию пользователя при обнаружении компрометации."""
+
+    @abstractmethod
+    async def is_session_compromised(self, user_id: str) -> bool:
+        """Проверяет, была ли скомпрометирована сессия пользователя."""
+
+    @abstractmethod
+    async def clear_compromise(self, user_id: str) -> None:
+        """Снимает флаг компрометации при успешном повторном логине."""

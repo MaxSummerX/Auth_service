@@ -53,6 +53,8 @@ class AuthService:
             logger.warning("Неверный пароль для email: {}", email)
             raise InvalidCredentialsException("Incorrect email or password")
 
+        await self.token_service.clear_compromise(str(user.id))
+
         access_token, _, _ = create_access_token(
             user_id=str(user.id),
             email=user.email,
@@ -124,12 +126,27 @@ class AuthService:
             logger.warning("Передан access токен вместо refresh | sub={}", payload.sub)
             raise WrongTokenTypeException("Expected refresh token, got access token")
 
+        user_id = str(payload.id)
+
         if not await self.token_service.is_whitelisted(
             jti=payload.jti,
             user_id=str(payload.id),
         ):
-            logger.warning("Refresh токен не в whitelist | sub={}", payload.sub)
-            raise InvalidTokenException("Invalid refresh token")
+            if await self.token_service.is_session_compromised(user_id):
+                logger.warning(
+                    "Повторная попытка использования скомпрометированного токена | user_id={}",
+                    user_id,
+                )
+                raise InvalidTokenException("Account suspended. Please login again.")
+            logger.critical(
+                "ОБНАРУЖЕНА КРАЖА ТОКЕНА | user_id={} jti={}",
+                user_id,
+                payload.jti,
+            )
+            await self.token_service.revoke_session(user_id)
+            raise InvalidTokenException(
+                "Suspicious activity detected. Please login again."
+            )
 
         user = await self.user_repo.get_by_email(payload.sub)
         if not user:

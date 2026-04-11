@@ -131,6 +131,14 @@ async def get_current_user(
             )
             raise credentials_exception from None
 
+        if await token_service.is_session_compromised(str(payload.id)):
+            logger.warning(
+                "Скомпрометированная сессия | ip={} user_id={}",
+                client_ip,
+                payload.id,
+            )
+            raise credentials_exception from None
+
     except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
